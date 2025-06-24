@@ -1,0 +1,78 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2025-06-24T16:42:55+03:00",
+    "name": "Minecraft LeafMC",
+    "author": "admin@galeniusnodes.com",
+    "description": "LeafMC is a high-performance Minecraft server software that aims to find balance between performance, vanilla and stability.",
+    "features": [
+        "eula"
+    ],
+    "docker_images": {
+        "Java 21 (Minecraft 1.21+)": "ghcr.io\/pterodactyl\/yolks:java_21",
+        "Java 17 (Minecraft 1.17-1.20.6)": "ghcr.io\/pterodactyl\/yolks:java_17",
+        "Java 19": "ghcr.io\/pterodactyl\/yolks:java_19",
+        "Java 18": "ghcr.io\/pterodactyl\/yolks:java_18",
+        "Java 17J9 (Memory saving but not as stable)": "ghcr.io\/pterodactyl\/yolks:java_17j9"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms256M -Xmx$(({{SERVER_MEMORY}} - ({{SERVER_MEMORY}}\/10)))M -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M -XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4 -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90 -XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Dusing.aikars.flags=https:\/\/mcflags.emc.gs -Daikars.new.flags=true {{CUSTOM_STARTUP}} -jar {{SERVER_JARFILE}}",
+    "config": {
+        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-ip\": \"0.0.0.0\",\r\n            \"server-port\": \"{{server.build.default.port}}\",\r\n            \"motd\": \"This server is hosted by : https:\/\/galeniusnodes.com\/\"\r\n        }\r\n    }\r\n}",
+        "startup": "{\r\n    \"done\": \")! For help, type \",\r\n    \"userInteraction\": [\r\n        \"Go to eula.txt for more info.\"\r\n    ]\r\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\r\n# LeafMC Installation Script \r\n#\r\n# Server Files: \/mnt\/server\r\nPROJECT=leaf\r\n\r\n# Install required packages\r\napt-get update\r\napt-get install -y curl jq wget imagemagick\r\n\r\ncd \/mnt\/server\r\n\r\n# Set version and build variables\r\nif [ -z \"${MINECRAFT_VERSION}\" ] || [ \"${MINECRAFT_VERSION}\" == \"latest\" ]; then\r\n    echo \"Fetching latest LeafMC version...\"\r\n    MINECRAFT_VERSION=$(curl -s -A \"Mozilla\/5.0\" https:\/\/api.leafmc.one\/v2\/projects\/leaf | jq -r '.versions[-1]' 2>\/dev\/null)\r\n    \r\n    if [ -z \"${MINECRAFT_VERSION}\" ] || [ \"${MINECRAFT_VERSION}\" == \"null\" ]; then\r\n        echo \"API fetch failed, using fallback version\"\r\n        MINECRAFT_VERSION=\"1.21.1\"\r\n    fi\r\nfi\r\n\r\necho \"Using version: ${MINECRAFT_VERSION}\"\r\n\r\nif [ -z \"${BUILD_NUMBER}\" ] || [ \"${BUILD_NUMBER}\" == \"latest\" ]; then\r\n    echo \"Fetching latest build for version ${MINECRAFT_VERSION}...\"\r\n    BUILD_NUMBER=$(curl -s -A \"Mozilla\/5.0\" https:\/\/api.leafmc.one\/v2\/projects\/leaf\/versions\/${MINECRAFT_VERSION} | jq -r '.builds[-1]' 2>\/dev\/null)\r\n    \r\n    if [ -z \"${BUILD_NUMBER}\" ] || [ \"${BUILD_NUMBER}\" == \"null\" ]; then\r\n        echo \"Build fetch failed, using fallback build\"\r\n        BUILD_NUMBER=\"1\"\r\n    fi\r\nfi\r\n\r\necho \"Using build: ${BUILD_NUMBER}\"\r\n\r\n# Construct download URL\r\nJAR_NAME=\"leaf-${MINECRAFT_VERSION}-${BUILD_NUMBER}.jar\"\r\nDOWNLOAD_URL=\"https:\/\/api.leafmc.one\/v2\/projects\/leaf\/versions\/${MINECRAFT_VERSION}\/builds\/${BUILD_NUMBER}\/downloads\/${JAR_NAME}\"\r\n\r\necho \"Version being downloaded\"\r\necho \"MC Version: ${MINECRAFT_VERSION}\"\r\necho \"Build: ${BUILD_NUMBER}\"\r\necho \"JAR Name: ${JAR_NAME}\"\r\necho \"Download URL: ${DOWNLOAD_URL}\"\r\n\r\n# Backup existing jar if it exists\r\nif [ -f ${SERVER_JARFILE} ]; then\r\n    echo \"Backing up existing server jar\"\r\n    mv ${SERVER_JARFILE} ${SERVER_JARFILE}.old\r\nfi\r\n\r\n# Download the jar file with proper headers\r\necho \"Downloading LeafMC jar...\"\r\ncurl -L -o ${SERVER_JARFILE} \\\r\n     -A \"Mozilla\/5.0 (compatible; LeafMC-Pterodactyl-Installer\/1.0)\" \\\r\n     -H \"Accept: application\/octet-stream, application\/java-archive, *\/*\" \\\r\n     --connect-timeout 30 \\\r\n     --max-time 300 \\\r\n     --retry 3 \\\r\n     \"${DOWNLOAD_URL}\"\r\n\r\n# Check if download was successful\r\nFILE_SIZE=$(stat -c%s ${SERVER_JARFILE} 2>\/dev\/null || echo 0)\r\necho \"Downloaded file size: ${FILE_SIZE} bytes\"\r\n\r\n# Try GitHub as fallback if API download fails\r\nif [ ${FILE_SIZE} -lt 1048576 ]; then  # Less than 1MB\r\n    echo \"API download failed, trying GitHub releases...\"\r\n    \r\n    # Try different GitHub URL patterns\r\n    for URL_PATTERN in \\\r\n        \"https:\/\/github.com\/LeafMC\/Leaf\/releases\/download\/v${MINECRAFT_VERSION}\/leaf-${MINECRAFT_VERSION}.jar\" \\\r\n        \"https:\/\/github.com\/LeafMC\/Leaf\/releases\/download\/${MINECRAFT_VERSION}\/leaf-${MINECRAFT_VERSION}.jar\" \\\r\n        \"https:\/\/github.com\/LeafMC\/Leaf\/releases\/latest\/download\/leaf.jar\"\r\n    do\r\n        echo \"Trying: ${URL_PATTERN}\"\r\n        curl -L -o ${SERVER_JARFILE} -A \"Mozilla\/5.0\" \"${URL_PATTERN}\"\r\n        \r\n        FILE_SIZE=$(stat -c%s ${SERVER_JARFILE} 2>\/dev\/null || echo 0)\r\n        if [ ${FILE_SIZE} -gt 1048576 ]; then\r\n            echo \"Success with: ${URL_PATTERN}\"\r\n            break\r\n        fi\r\n    done\r\nfi\r\n\r\n# Final validation\r\nif [ ! -f ${SERVER_JARFILE} ] || [ ${FILE_SIZE} -lt 1048576 ]; then\r\n    echo \"ERROR: Failed to download LeafMC jar\"\r\n    exit 1\r\nfi\r\n\r\necho \"Successfully downloaded LeafMC jar (${FILE_SIZE} bytes)\"\r\n\r\n# Create EULA file\r\necho \"eula=false\" > eula.txt\r\n\r\n# Setup GaleniusNodes branding\r\necho \"Setting up GaleniusNodes branding...\"\r\n\r\n# Create server.properties with custom MOTD if it doesn't exist\r\nif [ ! -f server.properties ]; then\r\n    cat > server.properties << EOF\r\n#Minecraft server properties\r\n#Generated by GaleniusNodes LeafMC Egg\r\nmotd=This server is hosted by : https:\/\/galeniusnodes.com\/\r\nserver-port=25565\r\nserver-ip=0.0.0.0\r\nonline-mode=true\r\nmax-players=20\r\ndifficulty=easy\r\ngamemode=survival\r\npvp=true\r\nspawn-protection=16\r\nview-distance=10\r\nEOF\r\nfi\r\n\r\n# Create a simple, guaranteed-to-work server icon\r\necho \"Creating server icon...\"\r\n\r\n# Method 1: Create a simple colored square with text\r\nconvert -size 64x64 xc:\"#5D3FD3\" -fill white -gravity center -pointsize 20 -annotate +0+0 \"GN\" server-icon.png\r\n\r\n# Verify the icon was created successfully\r\nif [ -f server-icon.png ]; then\r\n    ICON_SIZE=$(stat -c%s server-icon.png 2>\/dev\/null || echo 0)\r\n    echo \"Server icon created successfully (${ICON_SIZE} bytes)\"\r\n    \r\n    # Debug information about the created image\r\n    echo \"Icon details:\"\r\n    identify -verbose server-icon.png || echo \"Could not get image details\"\r\nelse\r\n    echo \"Failed to create server icon\"\r\nfi\r\n\r\necho \"\"\r\necho \"==========================================\"\r\necho \"LeafMC Installation Complete!\"\r\necho \"==========================================\"\r\necho \"Version: ${MINECRAFT_VERSION}\"\r\necho \"Build: ${BUILD_NUMBER}\"\r\necho \"Jar file: ${SERVER_JARFILE} (${FILE_SIZE} bytes)\"\r\necho \"GaleniusNodes branding: Configured\"\r\necho \"MOTD: This server is hosted by : https:\/\/galeniusnodes.com\/\"\r\necho \"Server icon: $([ -f server-icon.png ] && echo 'Created' || echo 'Failed to create')\"\r\necho \"\"\r\necho \"Server is ready to start!\"\r\necho \"Remember to accept the EULA before starting.\"\r\necho \"==========================================\"",
+            "container": "ghcr.io\/pterodactyl\/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Minecraft Version",
+            "description": "The version of LeafMC to download. Leave at latest to always get the latest version.",
+            "env_variable": "MINECRAFT_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Server Jar File",
+            "description": "The name of the server jarfile to run the server with.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Build Number",
+            "description": "The build number for the LeafMC release. Leave at latest to always get the latest build.",
+            "env_variable": "BUILD_NUMBER",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Startup Variables",
+            "description": "Add custom startup variables",
+            "env_variable": "CUSTOM_STARTUP",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000",
+            "field_type": "text"
+        }
+    ]
+}
