@@ -12,8 +12,8 @@
     "eula"
   ],
   "docker_images": {
-    "Java 25 (Leaf 26.x)": "ghcr.io/pterodactyl/yolks:java_25",
     "Java 21 (Leaf 1.20.5 - 1.21.11)": "ghcr.io/pterodactyl/yolks:java_21",
+    "Java 25 (Leaf 26.x)": "ghcr.io/pterodactyl/yolks:java_25",
     "Java 17 (Leaf 1.17 - 1.20.4)": "ghcr.io/pterodactyl/yolks:java_17"
   },
   "file_denylist": [],
@@ -34,9 +34,9 @@
   "variables": [
     {
       "name": "Minecraft Version",
-      "description": "Leaf version to install, for example 26.2 or 1.21.11. Use latest for the newest version that has a stable build.",
+      "description": "Leaf version to install, for example 1.21.11 or 26.2. Use latest for the newest version that has a stable build.",
       "env_variable": "MINECRAFT_VERSION",
-      "default_value": "latest",
+      "default_value": "1.21.11",
       "user_viewable": true,
       "user_editable": true,
       "rules": "nullable|string|max:20",
