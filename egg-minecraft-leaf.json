@@ -12,8 +12,8 @@
     "eula"
   ],
   "docker_images": {
+    "Java 25 (Leaf 1.21.11 - 26.x)": "ghcr.io/pterodactyl/yolks:java_25",
     "Java 21 (Leaf 1.20.5 - 1.21.11)": "ghcr.io/pterodactyl/yolks:java_21",
-    "Java 25 (Leaf 26.x)": "ghcr.io/pterodactyl/yolks:java_25",
     "Java 17 (Leaf 1.17 - 1.20.4)": "ghcr.io/pterodactyl/yolks:java_17"
   },
   "file_denylist": [],
@@ -64,9 +64,9 @@
     },
     {
       "name": "Startup Variables",
-      "description": "Extra JVM flags added before -jar, for example -XX:+UseCompactObjectHeaders on Java 25.",
+      "description": "Extra JVM flags added before -jar. The default -XX:+UseCompactObjectHeaders needs Java 25, clear it when using the Java 21 or 17 image.",
       "env_variable": "CUSTOM_STARTUP",
-      "default_value": "",
+      "default_value": "-XX:+UseCompactObjectHeaders",
       "user_viewable": true,
       "user_editable": true,
       "rules": "nullable|string|max:2000",
